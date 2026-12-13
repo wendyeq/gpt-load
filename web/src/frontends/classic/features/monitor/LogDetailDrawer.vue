@@ -13,6 +13,7 @@ import { revealCredential } from '@/app/resources/credentials'
 import {
   requestLogDetailQueryOptions,
   type RequestLogAttemptDto,
+  type RequestLogItemDto,
   type RequestLogPricingLineDto,
 } from '@/app/resources/request-logs'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -37,8 +38,8 @@ import {
   formatLogDuration,
   formatLogGenerationRate,
   formatLogOutputRate,
+  formatLogReasoning,
   formatLogTokenCount,
-  formatRequestLogReasoning,
   requestLogCostDisplayState,
   requestLogUsageDisplayState,
 } from './log-format'
@@ -292,17 +293,15 @@ function upstreamProtocolLabel(
   return upstreamProtocol
 }
 
-function reasoningLabel(reasoning: RequestLogAttemptDto['reasoning']): string {
-  const value = formatRequestLogReasoning(reasoning, locale.value)
+function reasoningLabel(row: RequestLogItemDto | RequestLogAttemptDto): string {
+  const value = formatLogReasoning(row, locale.value)
   return value ? `[${value}]` : ''
 }
 
-function upstreamReasoningLabel(
-  reasoning: RequestLogAttemptDto['reasoning'],
-  routeMode: RequestLogAttemptDto['route_mode'],
-): string {
-  return reasoningLabel(routeMode === 'converted' ? reasoning : (log.value?.reasoning ?? null))
-}
+const upstreamReasoningLabel = computed(() => {
+  const row = finalAttempt.value?.route_mode === 'converted' ? finalAttempt.value : log.value
+  return row ? reasoningLabel(row) : ''
+})
 
 function isFinalAttempt(attempt: RequestLogAttemptDto): boolean {
   return finalAttempt.value?.sequence === attempt.sequence
@@ -597,9 +596,9 @@ function decisionRuleLabel(ruleID: string): string {
             <dt>{{ t('monitor.logs.drawer.clientModel') }}</dt>
             <dd class="log-detail__model-value">
               <code>{{ log.client_model ?? '—' }}</code><small
-                v-if="reasoningLabel(log.reasoning)"
+                v-if="reasoningLabel(log)"
                 class="log-detail__reasoning"
-                >{{ reasoningLabel(log.reasoning) }}</small
+                >{{ reasoningLabel(log) }}</small
               >
             </dd>
           </div>
@@ -758,19 +757,9 @@ function decisionRuleLabel(ruleID: string): string {
             <dt>{{ t('monitor.logs.drawer.upstreamModel') }}</dt>
             <dd class="log-detail__model-value">
               <code>{{ log.upstream_model ?? '—' }}</code><small
-                v-if="
-                  upstreamReasoningLabel(
-                    finalAttempt?.reasoning ?? null,
-                    finalAttempt?.route_mode ?? null,
-                  )
-                "
+                v-if="upstreamReasoningLabel"
                 class="log-detail__reasoning"
-                >{{
-                  upstreamReasoningLabel(
-                    finalAttempt?.reasoning ?? null,
-                    finalAttempt?.route_mode ?? null,
-                  )
-                }}</small
+                >{{ upstreamReasoningLabel }}</small
               >
             </dd>
           </div>
